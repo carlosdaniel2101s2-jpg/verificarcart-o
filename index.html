@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>💳 Verificador de Cartão (Simulado)</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* ----------------------------------- */
+        /* CSS (Estilização Dark Mode) */
+        /* ----------------------------------- */
+        body {
+            background-color: #0d0d0d;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            text-align: center;
+            user-select: none;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 450px;
+            padding: 20px;
+            background-color: #1a1a1a;
+            border-radius: 12px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+        }
+
+        #main-title {
+            font-size: 1.6em;
+            color: #8cff00; /* Neon Green */
+            margin-bottom: 10px;
+        }
+
+        #subtitle {
+            font-size: 0.9em;
+            color: #999;
+            margin-bottom: 25px;
+        }
+
+        /* --- Formulário --- */
+        .input-group {
+            text-align: left;
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+            color: #ccc;
+        }
+        
+        .input-group label i {
+            margin-right: 5px;
+        }
+
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #333;
+            border-radius: 6px;
+            background-color: #2a2a2a;
+            color: #fff;
+            box-sizing: border-box;
+            font-size: 1.1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus, input[type="password"]:focus {
+            border-color: #007bff;
+            outline: none;
+        }
+
+        .split-group {
+            display: flex;
+            gap: 15px;
+        }
+
+        .split-group .half {
+            flex: 1;
+        }
+
+        /* Botão */
+        #submit-btn {
+            width: 100%;
+            padding: 15px;
+            background-color: #8cff00;
+            color: #0d0d0d;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+
+        #submit-btn:hover {
+            background-color: #a3ff33;
+        }
+
+        #submit-btn:active {
+            transform: scale(0.99);
+        }
+
+        /* Feedback de Validação */
+        .feedback-text {
+            font-size: 0.8em;
+            margin-top: 5px;
+            display: block;
+        }
+
+        .valid { color: #8cff00; }
+        .invalid { color: #ff3864; }
+
+        /* --- Loading State --- */
+        #loading-state {
+            padding: 40px 0;
+        }
+        
+        .progress-bar-container {
+            width: 80%;
+            height: 12px;
+            background-color: #333;
+            border-radius: 6px;
+            margin: 20px auto;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0;
+            background-color: #007bff;
+            transition: width 0.1s linear;
+        }
+
+        #loading-text {
+            color: #aaa;
+            font-size: 0.9em;
+        }
+
+        /* --- Resultado Final --- */
+        #result-message {
+            padding: 30px;
+            border-radius: 10px;
+            animation: fadeIn 1s ease-out;
+        }
+
+        #result-message h2 {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+        }
+
+        .result-safe {
+            background-color: #1e3a24; /* Fundo verde escuro */
+            border: 2px solid #38ff74;
+        }
+        .result-safe h2 { color: #38ff74; }
+        
+        .result-cloned {
+            background-color: #3a1e24; /* Fundo vermelho escuro */
+            border: 2px solid #ff3864;
+        }
+        .result-cloned h2 { color: #ff3864; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <div id="form-state">
+            <h1 id="main-title">VERIFICADOR DE CLONAGEM</h1>
+            <p id="subtitle">Insira as credenciais para iniciar o escaneamento.</p>
+            
+            <form id="card-form">
+                
+                <div class="input-group">
+                    <label for="card-number"><i class="fas fa-credit-card"></i> Número do Cartão</label>
+                    <input type="text" id="card-number" maxlength="19" placeholder="XXXX XXXX XXXX XXXX" required>
+                    <small id="luhn-feedback" class="feedback-text"></small>
+                </div>
+
+                <div class="split-group">
+                    <div class="input-group half">
+                        <label for="card-expiry"><i class="far fa-calendar-alt"></i> Validade (MM/AA)</label>
+                        <input type="text" id="card-expiry" maxlength="5" placeholder="MM/AA" required>
+                    </div>
+                    <div class="input-group half">
+                        <label for="card-cvv"><i class="fas fa-lock"></i> CVV</label>
+                        <input type="password" id="card-cvv" maxlength="4" placeholder="***" required>
+                    </div>
+                </div>
+
+                <button type="submit" id="submit-btn">ESCANEAR CARTÃO</button>
+            </form>
+        </div>
+
+        <div id="loading-state" style="display: none;">
+            <h1 style="color: #007bff;">ESCANENANDO...</h1>
+            <div class="progress-bar-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+            <p id="loading-text">Verificando Algoritmo de Segurança...</p>
+        </div>
+
+        <div id="result-message" style="display: none;">
+            </div>
+
+    </div>
+
+    <script>
+        // -----------------------------------
+        // JAVASCRIPT (Validação de Luhn e Simulação)
+        // -----------------------------------
+
+        // Variáveis DOM
+        const cardForm = document.getElementById('card-form');
+        const cardNumberInput = document.getElementById('card-number');
+        const cardExpiryInput = document.getElementById('card-expiry');
+        const cardCvvInput = document.getElementById('card-cvv');
+        const luhnFeedback = document.getElementById('luhn-feedback');
+        const formState = document.getElementById('form-state');
+        const loadingState = document.getElementById('loading-state');
+        const progressBar = document.getElementById('progress-bar');
+        const resultMessage = document.getElementById('result-message');
+        const loadingText = document.getElementById('loading-text');
+
+        // Variáveis de Simulação
+        const SCAN_DURATION_MS = 3000; // 3.0 segundos de escaneamento
+
+        // --- 1. Algoritmo de Luhn (Verificação de Formato) ---
+        // Esta função verifica se o número do cartão é *matematicamente plausível*.
+        function checkLuhn(num) {
+            let sum = 0;
+            let double = false;
+            for (let i = num.length - 1; i >= 0; i--) {
+                let digit = parseInt(num.charAt(i));
+                if (double) {
+                    digit *= 2;
+                    if (digit > 9) {
+                        digit -= 9;
+                    }
+                }
+                sum += digit;
+                double = !double;
+            }
+            return (sum % 10) === 0;
+        }
+
+        // --- 2. Funções de Formatação e Feedback ---
+
+        // Formata o número do cartão com espaços a cada 4 dígitos
+        function formatCardNumber(input) {
+            let value = input.value.replace(/\D/g, ''); // Remove não-dígitos
+            value = value.replace(/(\d{4})(?=\d)/g, '$1 '); // Adiciona espaço
+            input.value = value;
+        }
+
+        // Verifica e atualiza o feedback do Luhn
+        function validateAndGiveFeedback() {
+            const numberClean = cardNumberInput.value.replace(/\s/g, '');
+            
+            // 13 a 19 dígitos
+            if (numberClean.length >= 13 && numberClean.length <= 19) {
+                if (checkLuhn(numberClean)) {
+                    luhnFeedback.textContent = "Formato válido (Luhn OK).";
+                    luhnFeedback.className = 'feedback-text valid';
+                    return true;
+                } else {
+                    luhnFeedback.textContent = "Formato inválido (Luhn falhou).";
+                    luhnFeedback.className = 'feedback-text invalid';
+                    return false;
+                }
+            } else if (numberClean.length > 0) {
+                luhnFeedback.textContent = "Número muito curto.";
+                luhnFeedback.className = 'feedback-text invalid';
+                return false;
+            } else {
+                luhnFeedback.textContent = "";
+                luhnFeedback.className = 'feedback-text';
+                return false;
+            }
+        }
+
+        // Formata a data de validade (MM/AA)
+        function formatExpiry(input) {
+            let value = input.value.replace(/\D/g, '');
+            if (value.length > 2) {
+                value = value.substring(0, 2) + '/' + value.substring(2, 4);
+            }
+            input.value = value;
+        }
+
+        // Adiciona os event listeners para formatação em tempo real
+        cardNumberInput.addEventListener('input', () => {
+            formatCardNumber(cardNumberInput);
+            validateAndGiveFeedback();
+        });
+        cardExpiryInput.addEventListener('input', () => formatExpiry(cardExpiryInput));
+
+
+        // --- 3. Lógica de Simulação de Escaneamento ---
+
+        // Função para iniciar o escaneamento simulado
+        function startScanSimulation(event) {
+            event.preventDefault(); // Impede o recarregamento da página
+
+            // Verifica se todos os campos estão preenchidos e o Luhn é válido
+            if (!cardForm.checkValidity() || !validateAndGiveFeedback()) {
+                alert("Por favor, preencha todos os campos corretamente e insira um número de cartão válido (Luhn).");
+                return;
+            }
+
+            // 1. Esconde o formulário e mostra o carregamento
+            formState.style.display = 'none';
+            loadingState.style.display = 'block';
+            progressBar.style.width = '0%';
+            resultMessage.style.display = 'none';
+
+            // Simulação da Barra de Progresso e Textos de Carregamento
+            const intervalTime = 50; 
+            const steps = SCAN_DURATION_MS / intervalTime;
+            const progressIncrement = 100 / steps;
+            let progress = 0;
+            
+            // Fases da simulação de escaneamento
+            const phases = [
+                { progress: 20, text: "Iniciando conexão com a rede de pagamentos..." },
+                { progress: 50, text: "Verificando histórico de uso incomum..." },
+                { progress: 80, text: "Analisando padrões de segurança..." },
+                { progress: 99, text: "Quase lá. Aguardando resultado do servidor..." }
+            ];
+            let currentPhase = 0;
+
+            const loadingInterval = setInterval(() => {
+                progress += progressIncrement;
+
+                // Atualiza o texto da fase
+                if (currentPhase < phases.length && progress >= phases[currentPhase].progress) {
+                    loadingText.textContent = phases[currentPhase].text;
+                    currentPhase++;
+                }
+                
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(loadingInterval);
+                    
+                    // 2. Após o carregamento, exibe a mensagem final
+                    setTimeout(showSimulatedResult, 500); 
+                }
+                progressBar.style.width = progress + '%';
+
+                // Efeito visual na barra (de azul para vermelho/verde)
+                const hue = 120 * (progress / 100); 
+                progressBar.style.backgroundColor = `hsl(${hue}, 100%, 50%)`;
+
+            }, intervalTime);
+        }
+
+        // --- 4. Função de Resultado Simulado ---
+
+        function showSimulatedResult() {
+            loadingState.style.display = 'none';
+            resultMessage.style.display = 'block';
+            
+            // Simulação: 50% de chance de ser "Clonado" ou "Não Clonado"
+            const isCloned = Math.random() < 0.5;
+
+            let title, message, cssClass;
+
+            if (isCloned) {
+                title = "⚠️ CARTÃO CLONADO ⚠️";
+                message = "O sistema detectou um alto risco de clonagem neste dispositivo.";
+                cssClass = "result-cloned";
+                // Vibração de alerta (se suportado)
+                if ("vibrate" in navigator) navigator.vibrate([200, 100, 200]); 
+            } else {
+                title = "✅ CARTÃO SEGURO ✅";
+                message = "Nenhuma anomalia detectada. O cartão parece seguro.";
+                cssClass = "result-safe";
+                // Vibração de sucesso (se suportado)
+                if ("vibrate" in navigator) navigator.vibrate(300);
+            }
+
+            // Preenche o conteúdo do resultado
+            resultMessage.className = cssClass; // Aplica o estilo de cor
+            resultMessage.innerHTML = `
+                <h2>${title}</h2>
+                <p>${message}</p>
+                <button onclick="window.location.reload()" style="margin-top: 20px; padding: 10px 20px; background-color: #555; color: #fff; border: none; border-radius: 5px; cursor: pointer;">Tentar Novamente</button>
+            `;
+        }
+
+        // Event Listener para submissão do formulário
+        cardForm.addEventListener('submit', startScanSimulation);
+        
+    </script>
+</body>
+</html>
